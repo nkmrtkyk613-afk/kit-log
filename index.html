@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>キット配布記録</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="キット記録">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#f4f5f2; --card:#ffffff; --ink:#1d2420; --sub:#5e6a63; --line:#dde2dc;
+  --accent:#1f6f5c; --accent-ink:#ffffff; --accent-soft:#e3f0eb; --warn:#a6461f; --warn-soft:#fbeee6;
+  --sub-row:#f0f4f1;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121614; --card:#1b201d; --ink:#e7ece8; --sub:#9aa69f; --line:#2c3430;
+    --accent:#5cc2a3; --accent-ink:#0d1a15; --accent-soft:#1f3a31; --warn:#f0a27c; --warn-soft:#3a2419;
+    --sub-row:#222a26;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  -webkit-text-size-adjust:100%;}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom));}
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0}
+main{padding:12px 16px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
+label.f:first-child{margin-top:0}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=date],input[type=number],input[type=text],select,textarea{
+  width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
+.row{display:flex;gap:8px;align-items:center}
+.row > *{flex:1}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 auto;min-width:72px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.seg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.stepper{display:flex;gap:8px}
+.stepper button{width:56px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:22px}
+.stepper input{text-align:center;font-size:20px;font-weight:600}
+.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;background:var(--accent);color:var(--accent-ink);font-weight:600;margin-top:16px}
+.btn.sec{background:var(--accent-soft);color:var(--ink)}
+.btn.danger{background:var(--warn-soft);color:var(--warn)}
+.link{background:none;border:none;color:var(--accent);padding:4px 0;font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:10px 0 12px;border:none;background:none;color:var(--sub);font-size:12px}
+nav button span{display:block;font-size:20px;line-height:1.3}
+nav button.on{color:var(--accent);font-weight:600}
+.hidden{display:none!important}
+.muted{color:var(--sub);font-size:13px}
+.warn{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.list .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:none}
+.list .item .t{font-weight:600}
+.list .item .q{font-size:20px;font-weight:700;white-space:nowrap}
+.month-h{font-size:13px;color:var(--sub);margin:14px 0 4px;font-weight:600}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{color:var(--sub);font-weight:600;font-size:12px}
+tr.sub td{background:var(--sub-row);font-weight:700}
+tr.loc td:first-child{padding-left:20px;color:var(--sub)}
+tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+.bar{height:6px;border-radius:3px;background:var(--accent);margin-top:4px}
+.kpi{display:flex;gap:8px;margin-bottom:12px}
+.kpi div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:22px}
+.kpi small{color:var(--sub);font-size:12px}
+dialog{border:none;border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));max-height:85vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .dh{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700}
+dialog .db{padding:12px 16px;overflow:auto;max-height:60vh}
+dialog .df{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+dialog .df .btn{margin-top:0}
+.imp-row{border-bottom:1px solid var(--line);padding:10px 0}
+.imp-row .row{align-items:center}
+.imp-row input[type=checkbox]{width:22px;height:22px;flex:0 0 22px}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;background:var(--accent-soft);font-size:12px;margin-right:4px}
+</style>
+</head>
+<body>
+<header><h1 id="title">記録する</h1></header>
+<main>
+
+<!-- 入力 -->
+<section id="v-input">
+  <div id="backupWarn" class="warn hidden"></div>
+  <div class="card">
+    <input type="hidden" id="editId">
+    <label class="f" for="iDate">配布日</label>
+    <input type="date" id="iDate">
+    <label class="f" for="iFac">施設</label>
+    <select id="iFac"></select>
+    <label class="f" for="iLoc">場所（病棟・科など）</label>
+    <select id="iLoc"></select>
+    <label class="f">製品</label>
+    <div class="seg" id="iProd"></div>
+    <label class="f" for="iQty">数（新規例数）</label>
+    <div class="stepper">
+      <button type="button" id="qMinus" aria-label="1減らす">−</button>
+      <input type="number" id="iQty" inputmode="numeric" min="1" value="1">
+      <button type="button" id="qPlus" aria-label="1増やす">＋</button>
+    </div>
+    <label class="f" for="iMemo">メモ（任意）</label>
+    <input type="text" id="iMemo" placeholder="">
+    <button class="btn" id="saveBtn">保存する</button>
+    <button class="btn sec hidden" id="cancelEdit">編集をやめる</button>
+  </div>
+</section>
+
+<!-- 履歴 -->
+<section id="v-list" class="hidden">
+  <div class="card"><label class="f" for="lFilter">絞り込み</label><select id="lFilter"></select></div>
+  <div class="card list" id="listBox"></div>
+</section>
+
+<!-- 集計 -->
+<section id="v-sum" class="hidden">
+  <div class="card">
+    <label class="f" for="sPeriod">期間</label>
+    <select id="sPeriod"></select>
+    <div class="seg" id="sMode" style="margin-top:10px">
+      <button data-m="month" class="on">月別</button><button data-m="fac">施設別</button><button data-m="prod">製品別</button>
+    </div>
+  </div>
+  <div class="kpi" id="kpi"></div>
+  <div class="card"><div class="tbl-wrap" id="sumBox"></div></div>
+</section>
+
+<!-- 設定 -->
+<section id="v-set" class="hidden">
+  <div class="card">
+    <b>Excelに書き出す</b>
+    <p class="muted">記録・月別・施設別・製品別の4シートを1つのファイルに出力します。<br>データはこのiPhoneにしか保存されていません。<b>バックアップとして定期的に書き出して</b>ください。</p>
+    <p class="muted" id="lastExport"></p>
+    <button class="btn" id="exportBtn">Excelに書き出す</button>
+  </div>
+  <div class="card">
+    <b>Excelから取り込む</b>
+    <p class="muted">①このアプリで書き出したファイル（全記録を置き換えて復元）<br>②これまでの配布リスト（行：施設・製品／列：日付）<br>のどちらかを選んでください。</p>
+    <input type="file" id="importFile" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
+    <button class="btn sec" id="importBtn">ファイルを選ぶ</button>
+  </div>
+  <div class="card">
+    <b>施設・場所・製品</b>
+    <p class="muted">入力画面の選択肢の「＋追加」から増やせます。不要になったものはここで非表示にできます（過去の記録は残ります）。</p>
+    <div id="masterBox"></div>
+  </div>
+  <div class="card">
+    <button class="btn danger" id="wipeBtn">すべての記録を削除</button>
+    <p class="muted" id="storageInfo"></p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-v="input" class="on"><span>＋</span>記録</button>
+  <button data-v="list"><span>≡</span>履歴</button>
+  <button data-v="sum"><span>▤</span>集計</button>
+  <button data-v="set"><span>⚙</span>設定</button>
+</nav>
+
+<dialog id="impDlg">
+  <div class="dh">取り込み内容の確認</div>
+  <div class="db" id="impBody"></div>
+  <div class="df"><button class="btn sec" id="impCancel">やめる</button><button class="btn" id="impOk">取り込む</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="xlsx.full.min.js"></script>
+<script>
+'use strict';
+const KEY = 'kitlog.v1';
+const NONE = ''; // 場所なし
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- 保存 ----------
+function blank(){ return {records:[], products:[], facilities:{}, hidden:{fac:[],prod:[]}, lastExport:null, last:{}}; }
+let db;
+function load(){
+  try{ db = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
+  catch(e){ db = blank(); }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch(e){ alert('保存に失敗しました。Excelに書き出してバックアップしてください。\n' + e.message); return false; }
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1800); }
+function today(){ const d=new Date(); return ymd(d); }
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addFac(fac, loc){
+  if(!fac) return;
+  if(!db.facilities[fac]) db.facilities[fac] = [];
+  if(loc && !db.facilities[fac].includes(loc)) db.facilities[fac].push(loc);
+}
+function addProd(p){ if(p && !db.products.includes(p)) db.products.push(p); }
+function visibleFacs(){ return Object.keys(db.facilities).filter(f=>!db.hidden.fac.includes(f)); }
+function visibleProds(){ return db.products.filter(p=>!db.hidden.prod.includes(p)); }
+
+// ---------- 画面切替 ----------
+const titles = {input:'記録する', list:'履歴', sum:'集計', set:'設定'};
+function show(v){
+  for(const k in titles) $('#v-'+k).classList.toggle('hidden', k!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  $('#title').textContent = titles[v];
+  if(v==='input') renderInput();
+  if(v==='list') renderList();
+  if(v==='sum') renderSum();
+  if(v==='set') renderSet();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+// ---------- 入力 ----------
+let curProd = null;
+function fillFac(sel){
+  const facs = visibleFacs();
+  const f = $('#iFac');
+  f.innerHTML = '<option value="">選択してください</option>' +
+    facs.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('') +
+    '<option value="__add">＋ 施設を追加…</option>';
+}
+function fillLoc(sel){
+  const fac = $('#iFac').value;
+  const locs = (fac && db.facilities[fac]) || [];
+  $('#iLoc').innerHTML = '<option value="">（指定なし）</option>' +
+    locs.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('') +
+    (fac && fac!=='__add' ? '<option value="__add">＋ 場所を追加…</option>' : '');
+  $('#iLoc').disabled = !fac;
+}
+function fillProd(sel){
+  const ps = visibleProds();
+  if(sel && !ps.includes(sel)) ps.push(sel);
+  curProd = sel || null;
+  $('#iProd').innerHTML = ps.map(p=>`<button type="button" data-p="${esc(p)}" class="${p===curProd?'on':''}">${esc(p)}</button>`).join('') +
+    '<button type="button" data-p="__add">＋追加</button>';
+  $('#iProd').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.p==='__add'){
+      const n=(prompt('追加する製品名')||'').trim(); if(!n) return;
+      addProd(n); db.hidden.prod=db.hidden.prod.filter(x=>x!==n); save(); fillProd(n); return;
+    }
+    fillProd(b.dataset.p);
+  });
+}
+$('#iFac').onchange = ()=>{
+  if($('#iFac').value==='__add'){
+    const n=(prompt('追加する施設名')||'').trim();
+    if(n){ addFac(n); db.hidden.fac=db.hidden.fac.filter(x=>x!==n); save(); }
+    fillFac(n||'');
+  }
+  fillLoc('');
+};
+$('#iLoc').onchange = ()=>{
+  if($('#iLoc').value==='__add'){
+    const n=(prompt('追加する場所（例：外来、8E）')||'').trim();
+    if(n){ addFac($('#iFac').value, n); save(); }
+    fillLoc(n||'');
+  }
+};
+$('#qMinus').onclick=()=>{ $('#iQty').value=Math.max(1,(parseInt($('#iQty').value)||1)-1); };
+$('#qPlus').onclick=()=>{ $('#iQty').value=(parseInt($('#iQty').value)||0)+1; };
+
+function renderInput(){
+  if(!$('#editId').value){
+    if(!$('#iDate').value) $('#iDate').value = today();
+    // 前回の施設・製品を初期値に
+    fillFac(db.last.fac||''); fillLoc(db.last.loc||''); fillProd(db.last.prod||visibleProds()[0]);
+  }
+  const w = $('#backupWarn');
+  const n = db.records.length;
+  const days = db.lastExport ? Math.floor((Date.now()-new Date(db.lastExport))/864e5) : null;
+  if(n && (days===null || days>=30)){
+    w.textContent = days===null ? 'まだExcelに書き出していません。設定タブからバックアップを取ってください。'
+                                : `最後の書き出しから${days}日経っています。設定タブからバックアップを取ってください。`;
+    w.classList.remove('hidden');
+  } else w.classList.add('hidden');
+}
+function resetForm(){
+  $('#editId').value=''; $('#iQty').value=1; $('#iMemo').value='';
+  $('#saveBtn').textContent='保存する'; $('#cancelEdit').classList.add('hidden');
+}
+$('#cancelEdit').onclick=()=>{ resetForm(); $('#iDate').value=today(); show('list'); };
+$('#saveBtn').onclick=()=>{
+  const r = {date:$('#iDate').value, fac:$('#iFac').value, loc:$('#iLoc').value, prod:curProd,
+             qty:parseInt($('#iQty').value,10), memo:$('#iMemo').value.trim()};
+  if(r.loc==='__add') r.loc='';
+  if(!r.date) return alert('配布日を入れてください');
+  if(!r.fac || r.fac==='__add') return alert('施設を選んでください');
+  if(!r.prod) return alert('製品を選んでください');
+  if(!(r.qty>0)) return alert('数は1以上の整数で入れてください');
+  const id = $('#editId').value;
+  const dup = db.records.find(x=>x.id!==id && x.date===r.date && x.fac===r.fac && (x.loc||'')===r.loc && x.prod===r.prod);
+  if(dup && !confirm(`同じ日・施設・場所・製品の記録がすでにあります（${dup.qty}）。\n別の記録として追加しますか？`)) return;
+  if(id){
+    Object.assign(db.records.find(x=>x.id===id), r);
+  } else {
+    r.id = uid(); db.records.push(r);
+  }
+  db.last = {fac:r.fac, loc:r.loc, prod:r.prod};
+  if(save()){
+    toast(id?'更新しました':`保存しました：${r.fac}${r.loc?' '+r.loc:''} ${r.prod} ${r.qty}`);
+    const wasEdit=!!id; resetForm();
+    if(wasEdit) show('list'); else renderInput();
+  }
+};
+
+// ---------- 履歴 ----------
+function monthsOf(recs){ return [...new Set(recs.map(r=>r.date.slice(0,7)))].sort().reverse(); }
+function renderList(){
+  const facs = [...new Set(db.records.map(r=>r.fac))].sort();
+  const cur = $('#lFilter').value;
+  $('#lFilter').innerHTML = '<option value="">すべて</option>' + facs.map(f=>`<option${f===cur?' selected':''}>${esc(f)}</option>`).join('');
+  const recs = db.records.filter(r=>!$('#lFilter').value || r.fac===$('#lFilter').value)
+                         .sort((a,b)=>b.date.localeCompare(a.date));
+  if(!recs.length){ $('#listBox').innerHTML='<p class="muted">記録はまだありません。</p>'; return; }
+  let h='', m='';
+  for(const r of recs){
+    const mm=r.date.slice(0,7);
+    if(mm!==m){ m=mm; h+=`<div class="month-h">${mm.replace('-','年')}月</div>`; }
+    h+=`<div class="item"><div><div class="t">${esc(r.fac)}${r.loc?' <span class="muted">'+esc(r.loc)+'</span>':''}</div>
+      <div class="muted">${r.date.slice(5).replace('-','/')}　<span class="chip">${esc(r.prod)}</span>${esc(r.memo||'')}</div>
+      <button class="link" data-e="${r.id}">編集</button>　<button class="link" data-d="${r.id}">削除</button></div>
+      <div class="q">${r.qty}</div></div>`;
+  }
+  $('#listBox').innerHTML=h;
+  $('#listBox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    const r=db.records.find(x=>x.id===b.dataset.d);
+    if(confirm(`削除しますか？\n${r.date} ${r.fac} ${r.loc||''} ${r.prod} ${r.qty}`)){
+      db.records=db.records.filter(x=>x.id!==r.id); save(); renderList(); toast('削除しました');
+    }
+  });
+  $('#listBox').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{
+    const r=db.records.find(x=>x.id===b.dataset.e);
+    show('input');
+    $('#editId').value=r.id; $('#iDate').value=r.date;
+    fillFac(r.fac); if(!visibleFacs().includes(r.fac)) $('#iFac').insertAdjacentHTML('afterbegin',`<option selected>${esc(r.fac)}</option>`);
+    fillLoc(r.loc||''); fillProd(r.prod); $('#iQty').value=r.qty; $('#iMemo').value=r.memo||'';
+    $('#saveBtn').textContent='更新する'; $('#cancelEdit').classList.remove('hidden');
+  });
+}
+$('#lFilter').onchange=renderList;
+
+// ---------- 集計 ----------
+let sumMode='month';
+function fy(d){ const y=+d.slice(0,4), m=+d.slice(5,7); return m>=4?y:y-1; }
+function periods(){
+  const out=[{k:'all',n:'全期間',f:()=>true}];
+  const fys=[...new Set(db.records.map(r=>fy(r.date)))].sort().reverse();
+  const ys=[...new Set(db.records.map(r=>+r.date.slice(0,4)))].sort().reverse();
+  fys.forEach(y=>out.push({k:'fy'+y,n:`${y}年度（${y}年4月〜${y+1}年3月）`,f:r=>fy(r.date)===y}));
+  ys.forEach(y=>out.push({k:'y'+y,n:`${y}年（1月〜12月）`,f:r=>+r.date.slice(0,4)===y}));
+  return out;
+}
+function prodsIn(recs){
+  const s=new Set(recs.map(r=>r.prod));
+  return [...db.products.filter(p=>s.has(p)), ...[...s].filter(p=>!db.products.includes(p))];
+}
+function sumBy(recs, keyFn, prods){
+  const m=new Map();
+  for(const r of recs){
+    const k=keyFn(r); if(!m.has(k)) m.set(k,Object.fromEntries(prods.map(p=>[p,0])));
+    m.get(k)[r.prod]+=r.qty;
+  }
+  return m;
+}
+const tot = o => Object.values(o).reduce((a,b)=>a+b,0);
+// 3つの集計表を「行の配列」で作る（画面とExcelで共通）
+function buildTables(recs){
+  const prods=prodsIn(recs);
+  const head=prods.concat('合計');
+  // 月別
+  const months=[...new Set(recs.map(r=>r.date.slice(0,7)))].sort();
+  const bm=sumBy(recs,r=>r.date.slice(0,7),prods);
+  const month={head:['月',...head], rows:months.map(m=>({type:'',cells:[m.replace('-','年')+'月',...prods.map(p=>bm.get(m)[p]),tot(bm.get(m))]}))};
+  // 施設別（小計＋場所）
+  const facs=[...new Set(recs.map(r=>r.fac))].sort((a,b)=>a.localeCompare(b,'ja'));
+  const fac={head:['施設／場所',...head], rows:[]};
+  for(const f of facs){
+    const rs=recs.filter(r=>r.fac===f);
+    const bf=sumBy(rs,()=>'x',prods).get('x');
+    const locs=[...new Set(rs.map(r=>r.loc||''))];
+    const hasLoc = locs.some(l=>l);
+    fac.rows.push({type:hasLoc?'sub':'', cells:[hasLoc?f+' 計':f,...prods.map(p=>bf[p]),tot(bf)]});
+    if(hasLoc){
+      const bl=sumBy(rs,r=>r.loc||'',prods);
+      locs.sort((a,b)=>(a===''?1:b===''?-1:a.localeCompare(b,'ja')));
+      for(const l of locs) fac.rows.push({type:'loc',cells:[l||'（場所指定なし）',...prods.map(p=>bl.get(l)[p]),tot(bl.get(l))]});
+    }
+  }
+  // 製品別
+  const all=recs.reduce((a,r)=>a+r.qty,0);
+  const prod={head:['製品','数','構成比','施設数'], rows:prods.map(p=>{
+    const rs=recs.filter(r=>r.prod===p), n=rs.reduce((a,r)=>a+r.qty,0);
+    return {type:'',cells:[p,n,all?Math.round(n/all*1000)/10+'%':'-',new Set(rs.map(r=>r.fac)).size]};
+  })};
+  const total = {type:'total', cells:['合計',...prods.map(p=>recs.filter(r=>r.prod===p).reduce((a,r)=>a+r.qty,0)),all]};
+  month.rows.push(total); fac.rows.push(total);
+  prod.rows.push({type:'total',cells:['合計',all,all?'100%':'-',new Set(recs.map(r=>r.fac)).size]});
+  return {month,fac,prod,all};
+}
+function tableHtml(t, barCol){
+  const max=Math.max(1,...t.rows.filter(r=>r.type!=='total').map(r=>r.cells[barCol]||0));
+  return `<table><thead><tr>${t.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`+
+    t.rows.map(r=>`<tr class="${r.type}">${r.cells.map((c,i)=>`<td>${esc(c)}${
+      i===0 && barCol!=null && r.type!=='total' && r.type!=='loc' ? `<div class="bar" style="width:${(r.cells[barCol]||0)/max*100}%"></div>`:''}</td>`).join('')}</tr>`).join('')+
+    '</tbody></table>';
+}
+function renderSum(){
+  const ps=periods(), cur=$('#sPeriod').value||'all';
+  $('#sPeriod').innerHTML=ps.map(p=>`<option value="${p.k}"${p.k===cur?' selected':''}>${p.n}</option>`).join('');
+  const p=ps.find(x=>x.k===$('#sPeriod').value)||ps[0];
+  const recs=db.records.filter(p.f);
+  document.querySelectorAll('#sMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===sumMode));
+  if(!recs.length){ $('#kpi').innerHTML=''; $('#sumBox').innerHTML='<p class="muted">この期間の記録はありません。</p>'; return; }
+  const T=buildTables(recs);
+  const prods=prodsIn(recs);
+  $('#kpi').innerHTML=`<div><small>合計</small><b>${T.all}</b></div>`+
+    prods.slice(0,3).map(pr=>`<div><small>${esc(pr)}</small><b>${recs.filter(r=>r.prod===pr).reduce((a,r)=>a+r.qty,0)}</b></div>`).join('');
+  if(sumMode==='month') $('#sumBox').innerHTML=tableHtml(T.month,T.month.head.length-1);
+  if(sumMode==='fac') $('#sumBox').innerHTML=tableHtml(T.fac,T.fac.head.length-1);
+  if(sumMode==='prod') $('#sumBox').innerHTML=tableHtml(T.prod,1);
+}
+$('#sPeriod').onchange=renderSum;
+document.querySelectorAll('#sMode button').forEach(b=>b.onclick=()=>{sumMode=b.dataset.m;renderSum();});
+
+// ---------- Excel書き出し ----------
+async function exportXlsx(){
+  if(!db.records.length) return alert('記録がありません');
+  const recs=[...db.records].sort((a,b)=>a.date.localeCompare(b.date));
+  const wb=XLSX.utils.book_new();
+  const rows=[['日付','施設','場所','製品','数','メモ']].concat(recs.map(r=>{
+    const [y,m,d]=r.date.split('-').map(Number);
+    return [new Date(Date.UTC(y,m-1,d)), r.fac, r.loc||'', r.prod, r.qty, r.memo||''];
+  }));
+  const ws=XLSX.utils.aoa_to_sheet(rows,{cellDates:true, dateNF:'yyyy/mm/dd'});
+  ws['!cols']=[{wch:12},{wch:28},{wch:14},{wch:10},{wch:6},{wch:24}];
+  XLSX.utils.book_append_sheet(wb,ws,'記録');
+  const T=buildTables(recs);
+  const add=(t,name,w)=>{ const s=XLSX.utils.aoa_to_sheet([t.head,...t.rows.map(r=>r.cells)]); s['!cols']=[{wch:w},...t.head.slice(1).map(()=>({wch:9}))]; XLSX.utils.book_append_sheet(wb,s,name); };
+  add(T.month,'月別',12); add(T.fac,'施設別',32); add(T.prod,'製品別',10);
+  const name=`キット配布記録_${today().replace(/-/g,'')}.xlsx`;
+  const data=XLSX.write(wb,{bookType:'xlsx',type:'array',cellDates:true});
+  const file=new File([data],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:name});
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+    }
+    db.lastExport=new Date().toISOString(); save(); renderSet(); toast('書き出しました');
+  }catch(e){ if(e.name!=='AbortError') alert('書き出しに失敗しました：'+e.message); }
+}
+$('#exportBtn').onclick=exportXlsx;
+
+// ---------- Excel取り込み ----------
+function serialToYmd(v){
+  if(v instanceof Date) return ymd(new Date(v.getUTCFullYear(),v.getUTCMonth(),v.getUTCDate()));
+  if(typeof v==='number' && v>20000 && v<80000){ const d=new Date(Math.round((v-25569)*864e5)); return ymd(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())); }
+  if(typeof v==='string'){ const m=v.trim().match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/); if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`; }
+  return null;
+}
+function splitFac(s){
+  s=String(s||'').trim(); if(!s) return ['',''];
+  const m=s.match(/^(.+?)[\s　]+(.+)$/);
+  return m?[m[1].trim(),m[2].trim().normalize('NFKC')]:[s,''];
+}
+let pending=null;
+$('#importBtn').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    if(wb.SheetNames.includes('記録')){
+      const a=XLSX.utils.sheet_to_json(wb.Sheets['記録'],{header:1,raw:true});
+      const h=a[0]||[]; const ix=k=>h.indexOf(k);
+      if(ix('日付')<0||ix('施設')<0||ix('製品')<0||ix('数')<0) throw new Error('「記録」シートの見出しが想定と違います');
+      const recs=a.slice(1).filter(r=>r[ix('施設')]).map(r=>({id:uid(),date:serialToYmd(r[ix('日付')]),fac:String(r[ix('施設')]).trim(),
+        loc:String(r[ix('場所')]??'').trim(),prod:String(r[ix('製品')]).trim(),qty:Number(r[ix('数')]),memo:String(r[ix('メモ')]??'')}));
+      const bad=recs.filter(r=>!r.date||!(r.qty>0));
+      if(bad.length) throw new Error(`日付または数が読めない行が${bad.length}行あります`);
+      pending={mode:'restore',recs};
+      $('#impBody').innerHTML=`<p>このアプリの書き出しファイルです。<b>${recs.length}件</b>の記録で、<b>今の記録（${db.records.length}件）をすべて置き換えます</b>。</p>`;
+    } else {
+      pending={mode:'matrix',rows:parseMatrix(wb)};
+      renderMatrixPreview();
+    }
+    $('#impDlg').showModal();
+  }catch(err){ alert('読み込めませんでした：'+err.message); }
+};
+function parseMatrix(wb){
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  const head=a[0]||[];
+  const dateCols=[]; head.forEach((v,i)=>{ if(i>=2){ const d=serialToYmd(v); if(d) dateCols.push([i,d]); }});
+  if(!dateCols.length) throw new Error('1行目に日付が見つかりません（A列=施設、B列=製品、C列以降=日付 の形式を想定）');
+  const out=[]; let prevFac='';
+  for(let i=1;i<a.length;i++){
+    const r=a[i]; if(!r) continue;
+    const rawFac=r[0]!=null&&String(r[0]).trim()?String(r[0]).trim():prevFac;
+    prevFac=rawFac;
+    const [fac,loc]=splitFac(rawFac);
+    const prod=r[1]!=null?String(r[1]).trim().normalize('NFKC').replace(/[ｰー−–—]/g,'-'):'';
+    const items=dateCols.map(([c,d])=>({date:d,qty:Number(r[c])})).filter(x=>x.qty>0);
+    if(!items.length) continue;
+    out.push({use:true,fac,loc,prod,items,inherited:!(r[0]!=null&&String(r[0]).trim())});
+  }
+  return out;
+}
+function renderMatrixPreview(){
+  const prods=[...new Set([...db.products,...pending.rows.map(r=>r.prod).filter(Boolean)])];
+  $('#impBody').innerHTML='<p class="muted">取り込む行にチェックを入れてください。製品が空欄の行は製品を選んでください。施設名と場所は「全角/半角スペース」の前後で分けています。</p>'+
+    pending.rows.map((r,i)=>`<div class="imp-row"><div class="row">
+      <input type="checkbox" data-i="${i}" ${r.use?'checked':''}>
+      <div style="flex:1"><b>${esc(r.fac)}</b>${r.loc?' <span class="muted">'+esc(r.loc)+'</span>':''}
+      ${r.inherited?'<div class="muted">※施設名が空欄のため上の行と同じ施設としています</div>':''}
+      <div class="muted">${r.items.length}回・計${r.items.reduce((a,x)=>a+x.qty,0)}（${r.items[0].date}〜${r.items[r.items.length-1].date}）</div></div>
+      <select data-p="${i}" style="flex:0 0 110px">${r.prod?'':'<option value="">製品？</option>'}${prods.map(p=>`<option${p===r.prod?' selected':''}>${esc(p)}</option>`).join('')}</select>
+      </div></div>`).join('');
+  $('#impBody').querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>pending.rows[c.dataset.i].use=c.checked);
+  $('#impBody').querySelectorAll('[data-p]').forEach(s=>s.onchange=()=>pending.rows[s.dataset.p].prod=s.value);
+}
+$('#impCancel').onclick=()=>{pending=null;$('#impDlg').close();};
+$('#impOk').onclick=()=>{
+  if(pending.mode==='restore'){
+    db.records=pending.recs;
+    pending.recs.forEach(r=>{addFac(r.fac,r.loc);addProd(r.prod);});
+  } else {
+    const use=pending.rows.filter(r=>r.use);
+    if(use.some(r=>!r.prod)) return alert('製品が未選択の行があります');
+    let n=0, skipped=0;
+    for(const r of use){
+      addFac(r.fac,r.loc); addProd(r.prod);
+      for(const it of r.items){
+        if(db.records.some(x=>x.date===it.date&&x.fac===r.fac&&(x.loc||'')===r.loc&&x.prod===r.prod&&x.qty===it.qty)){skipped++;continue;}
+        db.records.push({id:uid(),date:it.date,fac:r.fac,loc:r.loc,prod:r.prod,qty:it.qty,memo:''}); n++;
+      }
+    }
+    pending.msg=`${n}件取り込みました`+(skipped?`（同じ内容の${skipped}件は重複のため除外）`:'');
+  }
+  save(); $('#impDlg').close(); toast(pending.msg||'復元しました'); pending=null; renderSet();
+};
+
+// ---------- 設定 ----------
+function renderSet(){
+  $('#lastExport').textContent = db.lastExport ? '最後の書き出し：'+new Date(db.lastExport).toLocaleString('ja-JP') : 'まだ書き出していません';
+  const facs=Object.keys(db.facilities).sort((a,b)=>a.localeCompare(b,'ja'));
+  $('#masterBox').innerHTML =
+    '<div class="month-h">施設</div>'+(facs.length?facs.map(f=>`<div class="item row" style="padding:6px 0"><div>${esc(f)}<div class="muted">${esc(db.facilities[f].join('・')||'場所なし')}</div></div>
+      <button class="link" style="flex:0 0 auto" data-hf="${esc(f)}">${db.hidden.fac.includes(f)?'表示する':'非表示'}</button></div>`).join(''):'<p class="muted">まだありません</p>')+
+    '<div class="month-h">製品</div>'+db.products.map(p=>`<div class="item row" style="padding:6px 0"><div>${esc(p)}</div>
+      <button class="link" style="flex:0 0 auto" data-hp="${esc(p)}">${db.hidden.prod.includes(p)?'表示する':'非表示'}</button></div>`).join('');
+  $('#masterBox').querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{const f=b.dataset.hf;
+    db.hidden.fac=db.hidden.fac.includes(f)?db.hidden.fac.filter(x=>x!==f):[...db.hidden.fac,f]; save(); renderSet();});
+  $('#masterBox').querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{const p=b.dataset.hp;
+    db.hidden.prod=db.hidden.prod.includes(p)?db.hidden.prod.filter(x=>x!==p):[...db.hidden.prod,p]; save(); renderSet();});
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  $('#storageInfo').textContent = `記録 ${db.records.length}件` + (standalone?'':'／※ホーム画面から開いていません。ホーム画面に追加したアプリで使ってください（Safariとはデータが別になります）');
+}
+$('#wipeBtn').onclick=()=>{
+  if(!db.records.length) return;
+  if(!confirm(`記録${db.records.length}件をすべて削除します。元に戻せません。\n先にExcelへ書き出しましたか？`)) return;
+  if(prompt('確認のため「削除」と入力してください')!=='削除') return;
+  db=blank(); save(); renderSet(); toast('削除しました');
+};
+
+// ---------- 起動 ----------
+load();
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+show('input');
+</script>
+</body>
+</html>
