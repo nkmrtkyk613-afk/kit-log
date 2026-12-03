@@ -6,10 +6,13 @@
  *  2. 上部の関数選択で「setup」を選んで「実行」→ Googleの許可画面で許可
  *  3. 「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」
  *       次のユーザーとして実行：自分 / アクセスできるユーザー：全員 →「デプロイ」
- *  4. 関数選択で「showConnectCode」を選んで「実行」→ 実行ログに出る「接続コード」をアプリの設定に貼り付け
+ *     表示される「ウェブアプリのURL」（末尾が /exec）をコピー
+ *  4. 関数選択で「showToken」を選んで「実行」→ 実行ログに出る「合言葉」をコピー
+ *  5. アプリの「設定」→「同期」に URL と 合言葉 を貼り付けて「接続する」
  *
+ * 合言葉を変えたいときは「resetToken」を実行し、各端末で新しい合言葉を入れ直してください。
  * データはこのスクリプトが作るスプレッドシート「キット配布記録データ」に保存されます。
- * 接続コードを知っている人は記録を読み書きできるので、他人に渡さないでください。
+ * URLと合言葉を知っている人は記録を読み書きできるので、他人に渡さないでください。
  */
 
 const SHEET_REC = '記録';
@@ -38,15 +41,21 @@ function setup() {
   if (!ss.getSheetByName(SHEET_CONF)) ss.insertSheet(SHEET_CONF).getRange('A1').setValue('{}');
   if (!props.getProperty('TOKEN')) props.setProperty('TOKEN', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
   Logger.log('準備できました。スプレッドシート: ' + ss.getUrl());
-  Logger.log('次に「デプロイ」→「新しいデプロイ」でウェブアプリとして公開し、そのあと showConnectCode を実行してください。');
+  Logger.log('次に「デプロイ」→「新しいデプロイ」でウェブアプリとして公開し、そのあと showToken を実行してください。');
 }
 
-function showConnectCode() {
-  const url = ScriptApp.getService().getUrl();
-  if (!url) { Logger.log('まだウェブアプリとしてデプロイされていません。'); return; }
+function showToken() {
   const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
-  Logger.log('接続コード（全部コピーしてアプリの「設定」→「同期」に貼り付け）:');
-  Logger.log(url + '#' + token);
+  if (!token) { Logger.log('先に setup を実行してください。'); return; }
+  Logger.log('合言葉（アプリの「設定」→「同期」→「合言葉」に貼り付け。他人に見せないでください）:');
+  Logger.log(token);
+  Logger.log('URLは「デプロイ」→「デプロイを管理」に表示される、末尾が /exec のものを使ってください（/dev は使えません）。');
+}
+
+function resetToken() {
+  PropertiesService.getScriptProperties().setProperty('TOKEN', Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''));
+  Logger.log('合言葉を作り直しました。古い合言葉は使えなくなりました。');
+  showToken();
 }
 
 function doGet() {

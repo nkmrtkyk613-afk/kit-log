@@ -1,5 +1,5 @@
 // アプリ本体のファイルだけをキャッシュしてオフラインで動かす。記録データには触れない。
-const CACHE = 'kitlog-app-v2';
+const CACHE = 'kitlog-app-v3';
 const FILES = ['./', './index.html', './xlsx.full.min.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

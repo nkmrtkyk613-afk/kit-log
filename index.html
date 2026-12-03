@@ -151,8 +151,11 @@ dialog .df .btn{margin-top:0}
   <div class="card">
     <b>同期（Googleスプレッドシート）</b>
     <div id="syncOff">
-      <p class="muted">接続すると、どの端末で入力しても同じ記録になります。初回の準備で表示された「接続コード」を貼り付けてください（端末ごとに1回）。</p>
-      <textarea id="syncCode" rows="3" placeholder="https://script.google.com/macros/s/…/exec#…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <p class="muted">接続すると、どの端末で入力しても同じ記録になります（端末ごとに1回）。</p>
+      <label class="f" for="syncUrl">ウェブアプリのURL（末尾が /exec）</label>
+      <textarea id="syncUrl" rows="3" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <label class="f" for="syncToken">合言葉</label>
+      <input type="password" id="syncToken" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">
       <button class="btn" id="syncConnect">接続する</button>
     </div>
     <div id="syncOn" class="hidden">
@@ -638,7 +641,7 @@ async function callServer(ops){
   const res = await fetch(db.sync.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
     body: JSON.stringify({token:db.sync.token, ops}), redirect:'follow', cache:'no-store'});
   const j = await res.json();
-  if(!j.ok) throw new Error(j.error==='unauthorized' ? '接続コードが正しくありません' : (j.error||'サーバーエラー'));
+  if(!j.ok) throw new Error(j.error==='unauthorized' ? '合言葉が正しくありません' : (j.error||'サーバーエラー'));
   return j;
 }
 function applyServer(j){
@@ -684,9 +687,13 @@ $('#syncStat').onclick=()=>{
 };
 $('#syncNow').onclick=()=>sync().then(()=>toast($('#syncStat').classList.contains('ng')?('同期できませんでした：'+(sync.lastError||'')):'同期しました'));
 $('#syncConnect').onclick=async()=>{
-  const code=$('#syncCode').value.trim().replace(/\s+/g,'');
-  const m=code.match(/^(https:\/\/script\.google(?:usercontent)?\.com\/[^#\s]+)#([A-Za-z0-9]{16,})$/);
-  if(!m) return alert('接続コードの形式が違います。「https://script.google.com/…/exec#…」をすべて貼り付けてください。');
+  let url=$('#syncUrl').value.trim().replace(/\s+/g,''), token=$('#syncToken').value.trim();
+  if(url.includes('#') && !token){ [url, token] = url.split('#'); }
+  url=url.split('#')[0];
+  if(/\/dev(\?.*)?$/.test(url)) return alert('末尾が /dev のURLはテスト用で使えません。\nApps Scriptの「デプロイ」→「デプロイを管理」に表示される、末尾が /exec のURLを貼り付けてください。');
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) return alert('URLの形式が違います。「https://script.google.com/macros/s/…/exec」をすべて貼り付けてください。');
+  if(!/^[A-Za-z0-9]{16,}$/.test(token)) return alert('合言葉を貼り付けてください（Apps Scriptで showToken を実行すると表示されます）。');
+  const m=[null,url,token];
   const btn=$('#syncConnect'); btn.disabled=true; btn.textContent='接続中…';
   const prev=db.sync;
   db.sync={url:m[1], token:m[2]};
@@ -698,12 +705,12 @@ $('#syncConnect').onclick=async()=>{
     if(!(j.meta && j.meta.facilities)) db.queue.push({op:'meta', meta:metaObj()});
     applyServer(j);
     await sync();
-    $('#syncCode').value='';
+    $('#syncUrl').value=''; $('#syncToken').value='';
     renderSet();
     alert(`接続しました。\nスプレッドシートの記録：${j.recs.length}件\nこの端末から追加した記録：${mine.length}件（同じ内容のものは重複させていません）`);
   }catch(e){
     db.sync=prev; save(true);
-    alert('接続できませんでした：'+e.message+'\n接続コードと、ウェブアプリの公開設定（アクセスできるユーザー：全員）を確認してください。');
+    alert('接続できませんでした：'+e.message+'\nURL（末尾が /exec）と合言葉、ウェブアプリの公開設定（アクセスできるユーザー：全員）を確認してください。');
   }finally{ btn.disabled=false; btn.textContent='接続する'; setStatus(); }
 };
 $('#syncDisconnect').onclick=()=>{
