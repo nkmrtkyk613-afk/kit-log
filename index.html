@@ -31,7 +31,10 @@ html,body{margin:0;background:var(--bg);color:var(--ink);
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom));}
 header{position:sticky;top:0;z-index:5;background:var(--bg);
   padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
 header h1{font-size:18px;margin:0}
+#syncStat{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:4px 10px;font-size:12px;color:var(--sub);white-space:nowrap}
+#syncStat.ok{color:var(--accent)} #syncStat.ng{color:var(--warn);border-color:var(--warn)}
 main{padding:12px 16px;max-width:720px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 label.f{display:block;font-size:13px;color:var(--sub);margin:12px 0 6px}
@@ -95,7 +98,7 @@ dialog .df .btn{margin-top:0}
 </style>
 </head>
 <body>
-<header><h1 id="title">記録する</h1></header>
+<header><h1 id="title">記録する</h1><button id="syncStat" type="button">同期オフ</button></header>
 <main>
 
 <!-- 入力 -->
@@ -146,8 +149,21 @@ dialog .df .btn{margin-top:0}
 <!-- 設定 -->
 <section id="v-set" class="hidden">
   <div class="card">
+    <b>同期（Googleスプレッドシート）</b>
+    <div id="syncOff">
+      <p class="muted">接続すると、どの端末で入力しても同じ記録になります。初回の準備で表示された「接続コード」を貼り付けてください（端末ごとに1回）。</p>
+      <textarea id="syncCode" rows="3" placeholder="https://script.google.com/macros/s/…/exec#…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <button class="btn" id="syncConnect">接続する</button>
+    </div>
+    <div id="syncOn" class="hidden">
+      <p class="muted" id="syncInfo"></p>
+      <button class="btn sec" id="syncNow">今すぐ同期</button>
+      <button class="btn danger" id="syncDisconnect">この端末の同期を解除</button>
+    </div>
+  </div>
+  <div class="card">
     <b>Excelに書き出す</b>
-    <p class="muted">記録・月別・施設別・製品別の4シートを1つのファイルに出力します。<br>データはこのiPhoneにしか保存されていません。<b>バックアップとして定期的に書き出して</b>ください。</p>
+    <p class="muted">記録・月別・施設別・製品別の4シートを1つのファイルに出力します。<span id="backupNote"><br>データはこの端末にしか保存されていません。<b>バックアップとして定期的に書き出して</b>ください。</span></p>
     <p class="muted" id="lastExport"></p>
     <button class="btn" id="exportBtn">Excelに書き出す</button>
   </div>
@@ -193,14 +209,23 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- 保存 ----------
-function blank(){ return {records:[], products:[], facilities:{}, hidden:{fac:[],prod:[]}, lastExport:null, last:{}}; }
+function blank(){ return {records:[], products:[], facilities:{}, hidden:{fac:[],prod:[]}, lastExport:null, last:{},
+  sync:null, queue:[], lastSync:null, metaSent:''}; }
+const nowIso = () => new Date().toISOString();
+function metaObj(){ return {products:db.products, facilities:db.facilities, hidden:db.hidden}; }
+// 変更を送信待ちに積む（同期未設定なら積まない）
+function enqueue(op){ if(db.sync) db.queue.push(op); }
 let db;
 function load(){
   try{ db = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
   catch(e){ db = blank(); }
 }
-function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+function save(noSync){
+  if(db.sync && !noSync){
+    const m = JSON.stringify(metaObj());
+    if(m !== db.metaSent){ enqueue({op:'meta', meta:JSON.parse(m)}); db.metaSent = m; }
+  }
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); if(!noSync) scheduleSync(); return true; }
   catch(e){ alert('保存に失敗しました。Excelに書き出してバックアップしてください。\n' + e.message); return false; }
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -288,7 +313,7 @@ function renderInput(){
   const w = $('#backupWarn');
   const n = db.records.length;
   const days = db.lastExport ? Math.floor((Date.now()-new Date(db.lastExport))/864e5) : null;
-  if(n && (days===null || days>=30)){
+  if(n && !db.sync && (days===null || days>=30)){
     w.textContent = days===null ? 'まだExcelに書き出していません。設定タブからバックアップを取ってください。'
                                 : `最後の書き出しから${days}日経っています。設定タブからバックアップを取ってください。`;
     w.classList.remove('hidden');
@@ -310,10 +335,12 @@ $('#saveBtn').onclick=()=>{
   const id = $('#editId').value;
   const dup = db.records.find(x=>x.id!==id && x.date===r.date && x.fac===r.fac && (x.loc||'')===r.loc && x.prod===r.prod);
   if(dup && !confirm(`同じ日・施設・場所・製品の記録がすでにあります（${dup.qty}）。\n別の記録として追加しますか？`)) return;
+  r.updatedAt = nowIso();
   if(id){
-    Object.assign(db.records.find(x=>x.id===id), r);
+    const cur = db.records.find(x=>x.id===id);
+    Object.assign(cur, r); enqueue({op:'upsert', rec:{...cur}});
   } else {
-    r.id = uid(); db.records.push(r);
+    r.id = uid(); db.records.push(r); enqueue({op:'upsert', rec:{...r}});
   }
   db.last = {fac:r.fac, loc:r.loc, prod:r.prod};
   if(save()){
@@ -345,7 +372,7 @@ function renderList(){
   $('#listBox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
     const r=db.records.find(x=>x.id===b.dataset.d);
     if(confirm(`削除しますか？\n${r.date} ${r.fac} ${r.loc||''} ${r.prod} ${r.qty}`)){
-      db.records=db.records.filter(x=>x.id!==r.id); save(); renderList(); toast('削除しました');
+      db.records=db.records.filter(x=>x.id!==r.id); enqueue({op:'delete', id:r.id}); save(); renderList(); toast('削除しました');
     }
   });
   $('#listBox').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{
@@ -499,7 +526,7 @@ $('#importFile').onchange=async e=>{
       const bad=recs.filter(r=>!r.date||!(r.qty>0));
       if(bad.length) throw new Error(`日付または数が読めない行が${bad.length}行あります`);
       pending={mode:'restore',recs};
-      $('#impBody').innerHTML=`<p>このアプリの書き出しファイルです。<b>${recs.length}件</b>の記録で、<b>今の記録（${db.records.length}件）をすべて置き換えます</b>。</p>`;
+      $('#impBody').innerHTML=`<p>このアプリの書き出しファイルです。<b>${recs.length}件</b>の記録で、<b>今の記録（${db.records.length}件）をすべて置き換えます</b>。${db.sync?"<br>同期中のため、スプレッドシートと他の端末の記録も置き換わります。":""}</p>`;
     } else {
       pending={mode:'matrix',rows:parseMatrix(wb)};
       renderMatrixPreview();
@@ -542,8 +569,10 @@ function renderMatrixPreview(){
 $('#impCancel').onclick=()=>{pending=null;$('#impDlg').close();};
 $('#impOk').onclick=()=>{
   if(pending.mode==='restore'){
+    pending.recs.forEach(r=>r.updatedAt=nowIso());
     db.records=pending.recs;
     pending.recs.forEach(r=>{addFac(r.fac,r.loc);addProd(r.prod);});
+    enqueue({op:'replaceAll', recs:pending.recs.map(r=>({...r}))});
   } else {
     const use=pending.rows.filter(r=>r.use);
     if(use.some(r=>!r.prod)) return alert('製品が未選択の行があります');
@@ -552,7 +581,8 @@ $('#impOk').onclick=()=>{
       addFac(r.fac,r.loc); addProd(r.prod);
       for(const it of r.items){
         if(db.records.some(x=>x.date===it.date&&x.fac===r.fac&&(x.loc||'')===r.loc&&x.prod===r.prod&&x.qty===it.qty)){skipped++;continue;}
-        db.records.push({id:uid(),date:it.date,fac:r.fac,loc:r.loc,prod:r.prod,qty:it.qty,memo:''}); n++;
+        const rec={id:uid(),date:it.date,fac:r.fac,loc:r.loc,prod:r.prod,qty:it.qty,memo:'',updatedAt:nowIso()};
+        db.records.push(rec); enqueue({op:'upsert', rec:{...rec}}); n++;
       }
     }
     pending.msg=`${n}件取り込みました`+(skipped?`（同じ内容の${skipped}件は重複のため除外）`:'');
@@ -574,20 +604,123 @@ function renderSet(){
   $('#masterBox').querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{const p=b.dataset.hp;
     db.hidden.prod=db.hidden.prod.includes(p)?db.hidden.prod.filter(x=>x!==p):[...db.hidden.prod,p]; save(); renderSet();});
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  $('#storageInfo').textContent = `記録 ${db.records.length}件` + (standalone?'':'／※ホーム画面から開いていません。ホーム画面に追加したアプリで使ってください（Safariとはデータが別になります）');
+  $('#storageInfo').textContent = `記録 ${db.records.length}件` + (standalone||db.sync?'':'／※ホーム画面から開いていません。ホーム画面に追加したアプリで使ってください（Safariとはデータが別になります）');
+  $('#syncOff').classList.toggle('hidden', !!db.sync);
+  $('#syncOn').classList.toggle('hidden', !db.sync);
+  $('#backupNote').classList.toggle('hidden', !!db.sync);
+  if(db.sync) $('#syncInfo').innerHTML = `接続中。記録はGoogleスプレッドシート「キット配布記録データ」に保存されます。<br>最後の同期：${
+    db.lastSync?new Date(db.lastSync).toLocaleString('ja-JP'):'まだ'}${db.queue.length?`<br>未送信：${db.queue.length}件（電波が戻ると自動で送ります）`:''}`;
 }
 $('#wipeBtn').onclick=()=>{
   if(!db.records.length) return;
-  if(!confirm(`記録${db.records.length}件をすべて削除します。元に戻せません。\n先にExcelへ書き出しましたか？`)) return;
+  if(!confirm(`記録${db.records.length}件をすべて削除します。元に戻せません。`+(db.sync?'\n同期中のため、スプレッドシートと他の端末の記録も消えます。':'')+`\n先にExcelへ書き出しましたか？`)) return;
   if(prompt('確認のため「削除」と入力してください')!=='削除') return;
-  db=blank(); save(); renderSet(); toast('削除しました');
+  const keep={sync:db.sync, metaSent:''};
+  db=Object.assign(blank(), keep); enqueue({op:'replaceAll', recs:[]}); save(); renderSet(); toast('削除しました');
 };
+
+// ---------- 同期 ----------
+const recKey = r => [r.date,r.fac,r.loc||'',r.prod,r.qty].join('|');
+function applyOp(recs, op){
+  if(op.op==='upsert'){ const i=recs.findIndex(x=>x.id===op.rec.id); if(i>=0) recs[i]={...op.rec}; else recs.push({...op.rec}); }
+  else if(op.op==='delete') return recs.filter(x=>x.id!==op.id);
+  else if(op.op==='replaceAll') return op.recs.map(r=>({...r}));
+  return recs;
+}
+function setStatus(state, text){
+  const b=$('#syncStat');
+  b.className = state||'';
+  b.textContent = text || (!db.sync ? '同期オフ' :
+    db.queue.length ? `未送信 ${db.queue.length}件` :
+    db.lastSync ? '同期済み '+new Date(db.lastSync).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}) : '未同期');
+}
+async function callServer(ops){
+  const res = await fetch(db.sync.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({token:db.sync.token, ops}), redirect:'follow', cache:'no-store'});
+  const j = await res.json();
+  if(!j.ok) throw new Error(j.error==='unauthorized' ? '接続コードが正しくありません' : (j.error||'サーバーエラー'));
+  return j;
+}
+function applyServer(j){
+  let recs = j.recs;
+  for(const op of db.queue) recs = applyOp(recs, op); // 通信中に入力された未送信分を上乗せ
+  db.records = recs;
+  if(j.meta && j.meta.facilities){
+    db.products = j.meta.products||[]; db.facilities = j.meta.facilities||{}; db.hidden = j.meta.hidden||{fac:[],prod:[]};
+    db.metaSent = JSON.stringify(metaObj());
+  }
+  db.records.forEach(r=>{ addFac(r.fac, r.loc); addProd(r.prod); });
+  db.lastSync = nowIso();
+  save(true);
+}
+let syncing=false, syncAgain=false, syncTimer=null;
+function scheduleSync(){ if(!db.sync) return setStatus(); clearTimeout(syncTimer); syncTimer=setTimeout(sync, 400); setStatus(); }
+async function sync(){
+  if(!db.sync) return setStatus();
+  if(syncing){ syncAgain=true; return; }
+  syncing=true; setStatus('', '同期中…');
+  const ops = db.queue.slice();
+  try{
+    const j = await callServer(ops);
+    db.queue = db.queue.slice(ops.length);
+    applyServer(j);
+    setStatus('ok');
+    const v = document.querySelector('nav button.on').dataset.v;
+    if(v==='list') renderList(); else if(v==='sum') renderSum(); else if(v==='set') renderSet();
+  }catch(e){
+    save(true);
+    setStatus('ng', db.queue.length ? `未送信 ${db.queue.length}件` : (navigator.onLine===false ? 'オフライン' : '同期エラー'));
+    console.warn('sync failed', e);
+    sync.lastError = e.message;
+  }finally{
+    syncing=false;
+    if(syncAgain){ syncAgain=false; sync(); }
+  }
+}
+$('#syncStat').onclick=()=>{
+  if(!db.sync){ show('set'); return; }
+  if(sync.lastError && $('#syncStat').classList.contains('ng')) toast(sync.lastError);
+  sync();
+};
+$('#syncNow').onclick=()=>sync().then(()=>toast($('#syncStat').classList.contains('ng')?('同期できませんでした：'+(sync.lastError||'')):'同期しました'));
+$('#syncConnect').onclick=async()=>{
+  const code=$('#syncCode').value.trim().replace(/\s+/g,'');
+  const m=code.match(/^(https:\/\/script\.google(?:usercontent)?\.com\/[^#\s]+)#([A-Za-z0-9]{16,})$/);
+  if(!m) return alert('接続コードの形式が違います。「https://script.google.com/…/exec#…」をすべて貼り付けてください。');
+  const btn=$('#syncConnect'); btn.disabled=true; btn.textContent='接続中…';
+  const prev=db.sync;
+  db.sync={url:m[1], token:m[2]};
+  try{
+    const j=await callServer([]);   // まずサーバーの内容を取得
+    const have=new Set(j.recs.map(recKey));
+    const mine=db.records.filter(r=>!have.has(recKey(r)));
+    db.queue = mine.map(r=>({op:'upsert', rec:{...r, updatedAt:r.updatedAt||nowIso()}}));
+    if(!(j.meta && j.meta.facilities)) db.queue.push({op:'meta', meta:metaObj()});
+    applyServer(j);
+    await sync();
+    $('#syncCode').value='';
+    renderSet();
+    alert(`接続しました。\nスプレッドシートの記録：${j.recs.length}件\nこの端末から追加した記録：${mine.length}件（同じ内容のものは重複させていません）`);
+  }catch(e){
+    db.sync=prev; save(true);
+    alert('接続できませんでした：'+e.message+'\n接続コードと、ウェブアプリの公開設定（アクセスできるユーザー：全員）を確認してください。');
+  }finally{ btn.disabled=false; btn.textContent='接続する'; setStatus(); }
+};
+$('#syncDisconnect').onclick=()=>{
+  if(db.queue.length && !confirm(`未送信の記録が${db.queue.length}件あります。解除するとスプレッドシートには送られません。解除しますか？`)) return;
+  if(!confirm('この端末の同期を解除しますか？（スプレッドシートの記録は消えません。この端末の記録は残ります）')) return;
+  db.sync=null; db.queue=[]; db.lastSync=null; db.metaSent=''; save(true); renderSet(); setStatus();
+};
+window.addEventListener('online', ()=>sync());
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') sync(); });
+setInterval(()=>{ if(document.visibilityState==='visible' && db.sync) sync(); }, 60000);
 
 // ---------- 起動 ----------
 load();
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 show('input');
+setStatus(); sync();
 </script>
 </body>
 </html>
