@@ -156,6 +156,7 @@ dialog .df .btn{margin-top:0}
       <textarea id="syncUrl" rows="3" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
       <label class="f" for="syncToken">合言葉</label>
       <input type="password" id="syncToken" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">
+      <label class="muted" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="syncShow" style="width:20px;height:20px"> 合言葉を表示して確認する</label>
       <button class="btn" id="syncConnect">接続する</button>
     </div>
     <div id="syncOn" class="hidden">
@@ -687,7 +688,7 @@ $('#syncStat').onclick=()=>{
 };
 $('#syncNow').onclick=()=>sync().then(()=>toast($('#syncStat').classList.contains('ng')?('同期できませんでした：'+(sync.lastError||'')):'同期しました'));
 $('#syncConnect').onclick=async()=>{
-  let url=$('#syncUrl').value.trim().replace(/\s+/g,''), token=$('#syncToken').value.trim();
+  let url=$('#syncUrl').value.trim().replace(/\s+/g,''), token=$('#syncToken').value.normalize('NFKC').replace(/\s+/g,'');
   if(url.includes('#') && !token){ [url, token] = url.split('#'); }
   url=url.split('#')[0];
   if(/\/dev(\?.*)?$/.test(url)) return alert('末尾が /dev のURLはテスト用で使えません。\nApps Scriptの「デプロイ」→「デプロイを管理」に表示される、末尾が /exec のURLを貼り付けてください。');
@@ -718,6 +719,7 @@ $('#syncDisconnect').onclick=()=>{
   if(!confirm('この端末の同期を解除しますか？（スプレッドシートの記録は消えません。この端末の記録は残ります）')) return;
   db.sync=null; db.queue=[]; db.lastSync=null; db.metaSent=''; save(true); renderSet(); setStatus();
 };
+$('#syncShow').onchange=e=>{ $('#syncToken').type = e.target.checked ? 'text' : 'password'; };
 window.addEventListener('online', ()=>sync());
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') sync(); });
 setInterval(()=>{ if(document.visibilityState==='visible' && db.sync) sync(); }, 60000);
